@@ -1,0 +1,10 @@
+# Model files are downloaded by setup (about 235 MB)
+models/
+# Your voice recordings, voiceprint and settings stay on your machine
+data/
+# Evaluation output from your own recordings (the public benchmark is kept)
+results/*
+!results/fsdd/
+.venv/
+__pycache__/
+*.pyc
