@@ -54,6 +54,20 @@ def test_phrase_rejects_other_phrases():
         assert phrase.phrase_score(heard, PASS) < config.PHRASE_THRESHOLD, heard
 
 
+def test_digit_codes_use_what_whisper_really_wrote():
+    # Every transcript below is real Whisper base.en output from the FSDD benchmark.
+    code = "three one four one five nine"
+    for heard in ["3 1 4 1 5 9", "3, 1, 4, 1, 5, 9.", "314159", "3 14159",
+                  "three one four one five nine"]:
+        assert phrase.phrase_score(heard, code) >= config.PHRASE_THRESHOLD, heard
+    # A misheard or dropped first digit is a different code, so it must fail even
+    # though it is the owner's own false reject. Loosening this would let a code
+    # with one wrong digit open the lock.
+    for heard in ["2 1 4 1 5 9", "214159", "1 4 1 5 9", "B14159",
+                  "2 7 1 8 2 8", "1 2 3 4 5 6"]:
+        assert phrase.phrase_score(heard, code) < config.PHRASE_THRESHOLD, heard
+
+
 def test_challenge_words_are_required():
     expected = phrase.expected_text(PASS, ["blue", "river"])
     assert phrase.phrase_score(PASS + " blue river", expected) >= config.PHRASE_THRESHOLD

@@ -13,6 +13,44 @@ both, and the evaluation measures how much that helps.
 
 Everything runs locally on the CPU. No GPU, no PyTorch, no account or API key.
 
+## Results
+
+On a public benchmark ([Free Spoken Digit Dataset](https://github.com/Jakobovski/free-spoken-digit-dataset),
+6 speakers, 1,080 trials, passphrase "three one four one five nine"):
+
+| Attempt | The lock should | What happened |
+|---|---|---|
+| Someone else, right passphrase | stay locked | **0 / 600 opened** |
+| Someone else, wrong phrase | stay locked | 0 / 300 opened |
+| Owner, wrong phrase | stay locked | 0 / 60 opened |
+| Owner, right passphrase | unlock | 111 / 120 opened (7.5% locked out) |
+
+The voice check alone already tells the six speakers apart perfectly (equal
+error rate 0%). The passphrase check alone lets in 555 of the 600 impostors who
+know the code. Together, nobody else gets in. Full report:
+[results/fsdd/summary.md](results/fsdd/summary.md).
+
+### Why the owner is sometimes locked out
+
+The voice check accepted the owner all 120 times. Every lockout came from the
+passphrase check, and almost all of them came from the first digit. Whisper
+either dropped "three" (it wrote "1 4 1 5 9") or heard it as "2" or "B".
+
+I tested three explanations before changing anything:
+
+| Idea | Test | Result |
+|---|---|---|
+| The clips start too abruptly, so Whisper skips the first word | add 0.2 / 0.4 / 0.6 s of silence before the audio | no help: 111 → 110 → 109 / 120. "Three" became "B" or "2" instead of disappearing |
+| Whisper hears this owner's "three" the same wrong way every time, so learn it from their 5 enrollment takes | also accept transcripts heard during enrollment | no help: enrollment was heard correctly. And one noisy enrollment transcript let wrong codes through 9 times, so the idea was dropped |
+| The app's silence trimming cuts off the soft "th" | compare raw and trimmed recordings | not the cause: the dataset's recordings are already cut tight, and one speaker's "three" lasts 0.2 s. Played alone, Whisper base recognises only about 1 in 4 of them, trimmed or not |
+
+So the 7.5% mostly reflects this benchmark, which joins very short 8 kHz
+digits spoken one at a time, rather than a bug in the lock. A naturally spoken
+phrase at 16 kHz gives Whisper far more to go on. The phrase check stays
+strict on purpose: a code with one wrong digit is a wrong code, and a test
+(`test_digit_codes_use_what_whisper_really_wrote`) keeps it that way. The
+remaining lever is a larger speech model (`small.en`, see below).
+
 ## Quick start
 
 **Windows:** double-click `setup.bat` (one time, downloads about 235 MB of
